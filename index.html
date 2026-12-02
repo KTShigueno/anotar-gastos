@@ -43,7 +43,9 @@ label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bot
 .amt{font-size:30px;font-weight:700;text-align:center;letter-spacing:.5px}
 .row{display:flex;gap:10px;align-items:center;margin-top:12px}
 .field{margin-top:12px}
-.date-btn{border:0;background:none;color:var(--accent);font-weight:600;padding:6px 0}
+.date-btn{border:0;background:none;color:var(--accent);font-weight:600;padding:6px 0;font-size:16px}
+.date-wrap{position:relative;display:inline-block}
+.date-wrap input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;padding:0;margin:0;-webkit-appearance:none;appearance:none}
 .btn{border:0;border-radius:12px;padding:13px 16px;font-weight:700;font-size:16px;background:var(--panel-2);color:var(--ink);border:1px solid var(--line)}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);width:100%;margin-top:14px;font-size:17px}
 .btn.danger{color:var(--neg)}
@@ -109,7 +111,7 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
     <div class="field"><label for="desc">O que foi?</label>
     <input class="inp" id="desc" placeholder="Ex.: farmácia, pão, jantar…" maxlength="80" enterkeyhint="done"></div>
     <div class="row" style="justify-content:space-between"><span style="color:var(--muted);font-size:14px">Data</span>
-      <span><button type="button" class="date-btn" id="dateBtn"></button><input type="date" id="date" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px"></span></div>
+      <span class="date-wrap"><button type="button" class="date-btn" id="dateBtn" tabindex="-1" aria-hidden="true"></button><input type="date" id="date" aria-label="Data do gasto"></span></div>
     <button class="btn primary" type="submit">Anotar</button>
   </form>
   <div id="list"></div>
@@ -147,10 +149,11 @@ function dateLabel(iso){ const t=todayISO(); if(iso===t) return 'Hoje';
 const br=iso=>`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`;
 
 let type='despesa', date=todayISO();
-function setDate(d){ date=d||todayISO(); $('#date').value=date; $('#dateBtn').textContent=dateLabel(date)+' ▾'; }
+function setDate(d){ date=d||todayISO(); $('#date').value=date; $('#date').max=todayISO(); $('#dateBtn').textContent=dateLabel(date)+' ▾'; }
 $('#type').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; type=b.dataset.t; $('#type').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); });
-$('#dateBtn').addEventListener('click',()=>{ const i=$('#date'); if(i.showPicker){ try{ i.showPicker(); return; }catch(e){} } i.focus(); i.click(); });
-$('#date').addEventListener('change',e=>{ const v=e.target.value; setDate(v&&v<=todayISO()?v:todayISO()); });
+// O campo de data verdadeiro fica invisível por cima do texto “Hoje ▾”: o toque cai nele e o iPhone abre o calendário.
+$('#date').addEventListener('click',e=>{ const i=e.currentTarget; if(i.showPicker){ try{ i.showPicker(); }catch(err){} } });
+['input','change'].forEach(t=>$('#date').addEventListener(t,e=>{ const v=e.target.value; if(/^\d{4}-\d{2}-\d{2}$/.test(v)) setDate(v<=todayISO()?v:todayISO()); else if(t==='change') setDate(todayISO()); }));
 $('#amt').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#desc').focus(); } });
 $('#form').addEventListener('submit',e=>{
   e.preventDefault();
